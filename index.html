@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NutriBolsillo - Totalmente Editable</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #FF5722; 
+            --dark: #263238;
+            --accent: #FFC107;
+            --bg: #F2F4F8;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background-color: var(--bg); color: var(--dark); padding-bottom: 50px; }
+
+        /* HEADER */
+        header { 
+            background: white; padding: 15px 5%; position: sticky; top: 0; z-index: 100;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        .logo { font-weight: 800; color: var(--primary); font-size: 1.2rem; display: flex; align-items: center; gap: 8px; }
+        .goal-badge { background: var(--dark); color: white; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+
+        /* REGISTRO */
+        #onboarding-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 2000; padding: 30px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .input-group { margin-bottom: 15px; width: 100%; max-width: 350px; text-align: left; }
+        .input-group label { display: block; font-size: 0.85rem; margin-bottom: 5px; color: #666; font-weight: 600; }
+        .input-group input, .input-group select { width: 100%; padding: 15px; border: 2px solid #EEE; border-radius: 12px; font-size: 1rem; background: white; }
+
+        /* DASHBOARD */
+        .container { padding: 20px; max-width: 600px; margin: 0 auto; }
+        .imc-card { background: white; padding: 20px; border-radius: 16px; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-bottom: 25px; position: relative; }
+        .edit-btn { background: #F0F0F0; border: none; color: #666; cursor: pointer; font-size: 0.75rem; padding: 5px 10px; border-radius: 15px; margin-left: 10px; transition: 0.3s; }
+        .edit-btn:hover { background: #e0e0e0; color: var(--primary); }
+
+        /* MODAL DE EDICIÓN */
+        #edit-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 3000; display: none; align-items: center; justify-content: center; }
+        .modal-content { background: white; width: 90%; max-width: 350px; padding: 25px; border-radius: 15px; text-align: center; animation: popIn 0.3s; }
+        @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* TARJETAS */
+        .day-card { background: white; border-radius: 16px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); overflow: hidden; transition: 0.3s; }
+        .card-header { padding: 15px; display: flex; align-items: center; gap: 15px; cursor: pointer; background: white; }
+        .dish-icon { width: 45px; height: 45px; background: #FFF3E0; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; }
+        .recipe-content { display: none; padding: 0 20px 20px 20px; background: #fafafa; border-top: 1px solid #f0f0f0; animation: slideDown 0.3s ease-out; }
+        .section-title { font-size: 0.85rem; font-weight: 700; color: var(--primary); margin-top: 15px; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .step-list { list-style: none; font-size: 0.9rem; color: #555; }
+        .step-list li { margin-bottom: 8px; position: relative; padding-left: 15px; }
+        .step-list li::before { content: "•"; color: var(--primary); position: absolute; left: 0; font-weight: bold; }
+
+        /* BOTONES */
+        .btn { background: var(--primary); color: white; border: none; padding: 16px; width: 100%; border-radius: 12px; font-weight: 600; font-size: 1rem; cursor: pointer; display: block; box-shadow: 0 4px 15px rgba(255, 87, 34, 0.4); }
+        .btn:active { transform: scale(0.98); }
+        .btn-secondary { background: #eee; color: #555; margin-top: 10px; box-shadow: none; }
+        
+        .btn-variation {
+            background: white; color: var(--primary); border: 2px solid var(--primary);
+            margin-bottom: 15px; display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
+        .btn-variation:hover { background: #FFF3E0; }
+
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div id="onboarding-screen">
+        <i class="fas fa-utensils" style="font-size: 4rem; color: var(--primary); margin-bottom: 15px;"></i>
+        <h2 style="margin-bottom: 10px;">NutriBolsillo</h2>
+        <p style="color: #666; margin-bottom: 25px;">Configura tu menú semanal.</p>
+        
+        <div class="input-group"><input type="text" id="reg-name" placeholder="Nombre"></div>
+        <div class="input-group">
+            <label>Objetivo</label>
+            <select id="reg-goal">
+                <option value="criolla">🇵🇪 Sazón Criolla</option>
+                <option value="dieta">🥗 Bajar de Peso</option>
+                <option value="volumen">💪 Ganar Músculo</option>
+                <option value="vegano">🌿 Vegano</option>
+            </select>
+        </div>
+        <div style="display: flex; gap: 10px; width: 100%; max-width: 350px;">
+            <div class="input-group"><input type="number" id="reg-weight" placeholder="Peso (kg)"></div>
+            <div class="input-group"><input type="number" id="reg-height" placeholder="Altura (cm)"></div>
+        </div>
+        <button class="btn" onclick="guardarPerfil()">Generar Menú</button>
+    </div>
+
+    <div id="app-content" style="display: none;">
+        <header>
+            <div class="logo"><i class="fas fa-carrot"></i> NutriBolsillo</div>
+            <div><span id="goal-display" class="goal-badge">...</span></div>
+        </header>
+
+        <div class="container">
+            <div class="imc-card">
+                <div style="display: flex; justify-content: center; align-items: center; margin-bottom: 5px;">
+                    <small style="text-transform: uppercase; color: #888; letter-spacing: 1px;">Tu Diagnóstico</small>
+                    <button class="edit-btn" onclick="abrirEditor()"><i class="fas fa-pen"></i> Editar</button>
+                </div>
+                <div id="imc-value" style="font-size: 2.5rem; font-weight: 800; color: var(--dark); line-height: 1.2;">--</div>
+                <div id="imc-text" style="font-weight: 600; color: var(--primary); margin-bottom: 5px;">...</div>
+                <p style="font-size: 0.85rem; color: #666;" id="imc-advice">...</p>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3 style="margin: 0;">📅 Tu Menú</h3>
+                <small id="variant-label" style="background: #E0F7FA; color: #006064; padding: 3px 8px; border-radius: 10px; font-size: 0.7rem;">Opción 1</small>
+            </div>
+
+            <div id="recipes-container"></div>
+            
+            <button class="btn btn-variation" onclick="cambiarVariacion()">
+                <i class="fas fa-sync-alt"></i> Más menús
+            </button>
+
+            <button class="btn" style="background: var(--dark);" onclick="alert('Descargando lista PDF...')">
+                <i class="fas fa-shopping-cart"></i> Descargar Lista de Compras
+            </button>
+            
+            <button onclick="reiniciarApp()" style="margin-top: 20px; background: none; border: none; color: #ccc; text-decoration: underline; font-size: 0.8rem; width: 100%;">
+                Cerrar sesión
+            </button>
+        </div>
+    </div>
+
+    <div id="edit-modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 15px;">Editar Perfil</h3>
+            
+            <div class="input-group">
+                <label>Objetivo</label>
+                <select id="edit-goal">
+                    <option value="criolla">🇵🇪 Sazón Criolla</option>
+                    <option value="dieta">🥗 Bajar de Peso</option>
+                    <option value="volumen">💪 Ganar Músculo</option>
+                    <option value="vegano">🌿 Vegano</option>
+                </select>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <div class="input-group"><label>Peso (kg)</label><input type="number" id="edit-weight"></div>
+                <div class="input-group"><label>Altura (cm)</label><input type="number" id="edit-height"></div>
+            </div>
+
+            <button class="btn" onclick="guardarCambios()">Guardar</button>
+            <button class="btn btn-secondary" onclick="cerrarEditor()">Cancelar</button>
+        </div>
+    </div>
+
+    <script>
+        // --- BASE DE DATOS MULTI-VARIACIÓN ---
+        const menusDB = {
+            criolla: [
+                [ // VARIACIÓN 1
+                    { dia: "Lunes", plato: "Lentejas con Huevo", precio: "S/ 3.50", icono: "🍛", ingredientes: "Lentejas, Cebolla, Ajos, Arroz, Huevo.", preparacion: ["Adereza cebolla y ajos.", "Cocina lentejas.", "Sirve con arroz."] },
+                    { dia: "Martes", plato: "Ají de Gallina", precio: "S/ 5.00", icono: "🌶️", ingredientes: "Pollo, Pan, Leche, Ají.", preparacion: ["Deshilacha pollo.", "Licúa pan.", "Cocina mezcla."] },
+                    { dia: "Miércoles", plato: "Tallarines Rojos", precio: "S/ 5.00", icono: "🍝", ingredientes: "Fideos, Salsa roja, Carne.", preparacion: ["Dora carne.", "Mezcla con salsa y fideos."] },
+                    { dia: "Jueves", plato: "Cau Cau", precio: "S/ 4.50", icono: "🥔", ingredientes: "Pollo, Papas, Palillo.", preparacion: ["Guiso de papas con palillo."] },
+                    { dia: "Viernes", plato: "Locro de Zapallo", precio: "S/ 3.80", icono: "🎃", ingredientes: "Zapallo, Queso, Papa.", preparacion: ["Guiso de zapallo con queso."] },
+                    { dia: "Sábado", plato: "Chaufa Casero", precio: "S/ 4.50", icono: "🥢", ingredientes: "Arroz, Salchicha, Huevo.", preparacion: ["Saltea arroz con sillao."] },
+                    { dia: "Domingo", plato: "Estofado", precio: "S/ 7.00", icono: "🍗", ingredientes: "Pollo, Tomate, Zanahoria.", preparacion: ["Guiso de pollo con verduras."] }
+                ],
+                [ // VARIACIÓN 2
+                    { dia: "Lunes", plato: "Hígado Encebollado", precio: "S/ 4.00", icono: "🥩", ingredientes: "Hígado, Cebolla, Vinagre, Yuca.", preparacion: ["Macera hígado en vinagre.", "Fríe con cebolla gruesa."] },
+                    { dia: "Martes", plato: "Olluquito con Carne", precio: "S/ 5.50", icono: "🥔", ingredientes: "Olluco, Carne picada, Perejil.", preparacion: ["Adereza ají panca.", "Cocina olluco con carne."] },
+                    { dia: "Miércoles", plato: "Pescado Frito", precio: "S/ 6.00", icono: "🐟", ingredientes: "Pescado, Arroz, Ensalada.", preparacion: ["Empaniza pescado.", "Fríe y sirve con ensalada."] },
+                    { dia: "Jueves", plato: "Arroz con Pollo", precio: "S/ 6.50", icono: "🌿", ingredientes: "Pollo, Culantro, Arvejas.", preparacion: ["Licúa culantro.", "Cocina arroz en esa mezcla."] },
+                    { dia: "Viernes", plato: "Torrejas de Verdura", precio: "S/ 3.00", icono: "🍳", ingredientes: "Huevo, Espinaca, Zanahoria.", preparacion: ["Mezcla verduras con huevo.", "Fríe las tortitas."] },
+                    { dia: "Sábado", plato: "Seco de Pollo", precio: "S/ 5.50", icono: "🥘", ingredientes: "Pollo, Culantro, Papa.", preparacion: ["Guiso verde con papas."] },
+                    { dia: "Domingo", plato: "Sopa Seca (Eco)", precio: "S/ 5.00", icono: "🍝", ingredientes: "Fideos, Albahaca, Achiote.", preparacion: ["Aderezo rojo con albahaca.", "Cocina fideos en el jugo."] }
+                ]
+            ],
+            dieta: [
+                [ // VAR 1
+                    { dia: "Lunes", plato: "Ensalada de Pollo", precio: "S/ 5.50", icono: "🥗", ingredientes: "Pechuga, Lechuga, Tomate.", preparacion: ["Pollo a la plancha.", "Sirve con verduras."] },
+                    { dia: "Martes", plato: "Tortilla Espinaca", precio: "S/ 3.50", icono: "🍳", ingredientes: "Huevos, Espinaca.", preparacion: ["Bate huevos y espinaca.", "Sartén sin aceite."] },
+                    { dia: "Miércoles", plato: "Sudado Pescado", precio: "S/ 6.00", icono: "🐟", ingredientes: "Pescado, Cebolla, Tomate.", preparacion: ["Cocina al vapor con verduras."] },
+                    { dia: "Jueves", plato: "Caigua Rellena", precio: "S/ 4.50", icono: "🥒", ingredientes: "Caigua, Atún, Huevo.", preparacion: ["Rellena y cocina al vapor."] },
+                    { dia: "Viernes", plato: "Pollo al Sillao", precio: "S/ 5.00", icono: "🍗", ingredientes: "Pollo, Kion, Sillao.", preparacion: ["Cocina pollo con kion."] },
+                    { dia: "Sábado", plato: "Ceviche Champis", precio: "S/ 6.00", icono: "🍄", ingredientes: "Champiñones, Limón.", preparacion: ["Curte hongos con limón."] },
+                    { dia: "Domingo", plato: "Sopa Verduras", precio: "S/ 3.00", icono: "🥣", ingredientes: "Apio, Zapallo, Pollo.", preparacion: ["Hierve todo junto."] }
+                ],
+                [ // VAR 2
+                    { dia: "Lunes", plato: "Crema de Zapallo", precio: "S/ 3.00", icono: "🥣", ingredientes: "Zapallo, Leche descremada.", preparacion: ["Hierve y licúa zapallo."] },
+                    { dia: "Martes", plato: "Solterito Queso", precio: "S/ 4.50", icono: "🥗", ingredientes: "Haba, Choclo, Queso.", preparacion: ["Mezcla todo cocido frío."] },
+                    { dia: "Miércoles", plato: "Bisteck a la Plancha", precio: "S/ 7.00", icono: "🥩", ingredientes: "Bisteck, Ensalada.", preparacion: ["Carne sin aceite + ensalada."] },
+                    { dia: "Jueves", plato: "Omelette de Atún", precio: "S/ 4.00", icono: "🍳", ingredientes: "Huevo, Atún, Tomate.", preparacion: ["Rellena tortilla con atún."] },
+                    { dia: "Viernes", plato: "Quinua Graneada", precio: "S/ 4.50", icono: "🌾", ingredientes: "Quinua, Pollo deshilachado.", preparacion: ["Usa quinua en vez de arroz."] },
+                    { dia: "Sábado", plato: "Enrollados de Lechuga", precio: "S/ 5.00", icono: "🥬", ingredientes: "Lechuga, Carne molida.", preparacion: ["Usa hoja como tortilla."] },
+                    { dia: "Domingo", plato: "Pescado al Ajo", precio: "S/ 6.00", icono: "🐟", ingredientes: "Filete, Ajos, Limón.", preparacion: ["Dora ajos, agrega pescado."] }
+                ]
+            ],
+            volumen: [
+                [ // VAR 1
+                    { dia: "Lunes", plato: "Lentejas + Huevo", precio: "S/ 4.00", icono: "💪", ingredientes: "Lentejas, Arroz, 2 Huevos.", preparacion: ["Combina menestra y cereal."] },
+                    { dia: "Martes", plato: "Tallarines Pollo", precio: "S/ 6.00", icono: "🍝", ingredientes: "Fideos, Pechuga entera.", preparacion: ["Carbohidrato + Proteína."] },
+                    { dia: "Miércoles", plato: "Seco con Frijol", precio: "S/ 7.00", icono: "🥩", ingredientes: "Carne, Frijoles, Arroz.", preparacion: ["Doble carga proteica."] },
+                    { dia: "Jueves", plato: "Avena Power", precio: "S/ 3.00", icono: "⚡", ingredientes: "Avena, Plátano, Maní.", preparacion: ["Desayuno calórico."] },
+                    { dia: "Viernes", plato: "Chaufa Pollo", precio: "S/ 5.50", icono: "🍚", ingredientes: "Arroz, Huevo, Pollo.", preparacion: ["Salteado rápido."] },
+                    { dia: "Sábado", plato: "Puré con Milanesa", precio: "S/ 6.50", icono: "🥔", ingredientes: "Papa, Pechuga empanizada.", preparacion: ["Carbohidrato simple + Proteína."] },
+                    { dia: "Domingo", plato: "Estofado Quinua", precio: "S/ 6.00", icono: "🥘", ingredientes: "Pollo, Quinua, Papa.", preparacion: ["Quinua por Arroz."] }
+                ],
+                [ // VAR 2
+                    { dia: "Lunes", plato: "Arroz con Huevo", precio: "S/ 3.00", icono: "🍳", ingredientes: "Arroz, 3 Huevos, Plátano.", preparacion: ["Arroz a la cubana power."] },
+                    { dia: "Martes", plato: "Guiso de Trigo", precio: "S/ 4.00", icono: "🌾", ingredientes: "Trigo, Queso, Pollo.", preparacion: ["Trigo como fuente de energía."] },
+                    { dia: "Miércoles", plato: "Hígado Frito", precio: "S/ 4.50", icono: "🥩", ingredientes: "Hígado, Tacu-Tacu.", preparacion: ["Mezcla arroz y frejol."] },
+                    { dia: "Jueves", plato: "Pasta con Atún", precio: "S/ 5.00", icono: "🍝", ingredientes: "Fideos, 2 Latas atún.", preparacion: ["Pasta simple proteica."] },
+                    { dia: "Viernes", plato: "Pollo Broster (Casero)", precio: "S/ 6.00", icono: "🍗", ingredientes: "Pollo, Avena (apanar), Papa.", preparacion: ["Hornea en vez de freír."] },
+                    { dia: "Sábado", plato: "Camote y Pescado", precio: "S/ 6.50", icono: "🐟", ingredientes: "Camote, Pescado, Choclo.", preparacion: ["Carbohidrato de calidad."] },
+                    { dia: "Domingo", plato: "Lomo Saltado (Eco)", precio: "S/ 7.50", icono: "🥘", ingredientes: "Carne, Papas, Arroz.", preparacion: ["Clásico post entreno."] }
+                ]
+            ],
+            vegano: [
+                [ // VAR 1
+                    { dia: "Lunes", plato: "Lentejas", precio: "S/ 3.00", icono: "🌱", ingredientes: "Lentejas, Arroz.", preparacion: ["Aderezo básico."] },
+                    { dia: "Martes", plato: "Saltado Vainitas", precio: "S/ 4.00", icono: "🥒", ingredientes: "Vainitas, Papas.", preparacion: ["Saltado sin carne."] },
+                    { dia: "Miércoles", plato: "Torreja Quinua", precio: "S/ 4.50", icono: "🌾", ingredientes: "Quinua, Harina garbanzo.", preparacion: ["Fríe masa de quinua."] },
+                    { dia: "Jueves", plato: "Tallarín Verde", precio: "S/ 5.00", icono: "🍝", ingredientes: "Albahaca, Espinaca, Nueces.", preparacion: ["Salsa sin lácteos."] },
+                    { dia: "Viernes", plato: "Guiso Garbanzos", precio: "S/ 3.50", icono: "🍲", ingredientes: "Garbanzos, Acelga.", preparacion: ["Guiso con verduras."] },
+                    { dia: "Sábado", plato: "Chaufa Vegano", precio: "S/ 3.50", icono: "🍚", ingredientes: "Arroz, Verduras, Kion.", preparacion: ["Salteado vegetal."] },
+                    { dia: "Domingo", plato: "Ceviche Chochos", precio: "S/ 4.00", icono: "🥗", ingredientes: "Tarwi, Limón.", preparacion: ["Tarwi como proteína."] }
+                ],
+                [ // VAR 2
+                    { dia: "Lunes", plato: "Picante de Carne(Soja)", precio: "S/ 4.00", icono: "🌱", ingredientes: "Carne de soja, Papa, Ají.", preparacion: ["Hidrata soja y guisa."] },
+                    { dia: "Martes", plato: "Caigua de Quinua", precio: "S/ 4.50", icono: "🥒", ingredientes: "Caigua, Quinua cocida.", preparacion: ["Rellena con quinua."] },
+                    { dia: "Miércoles", plato: "Locro Vegano", precio: "S/ 3.50", icono: "🎃", ingredientes: "Zapallo, Papa, Leche coco.", preparacion: ["Sin queso, usa leche veg."] },
+                    { dia: "Jueves", plato: "Hamburguesa Lenteja", precio: "S/ 3.50", icono: "🍔", ingredientes: "Lentejas, Avena.", preparacion: ["Procesa y fríe."] },
+                    { dia: "Viernes", plato: "Matasquita", precio: "S/ 4.00", icono: "🥘", ingredientes: "Carne soja, Papa, Arveja.", preparacion: ["Guiso andino."] },
+                    { dia: "Sábado", plato: "Arroz a la Cubana", precio: "S/ 3.50", icono: "🍌", ingredientes: "Arroz, Plátano frito.", preparacion: ["Sin huevo."] },
+                    { dia: "Domingo", plato: "Aguadito de Champis", precio: "S/ 5.00", icono: "🍄", ingredientes: "Culantro, Arroz, Setas.", preparacion: ["Sopa verde espesa."] }
+                ]
+            ]
+        };
+
+        // VARIABLES GLOBALES
+        let currentVariationIndex = 0; 
+
+        // FUNCIONES UI
+        function generarHTMLTarjeta(item) {
+            const id = item.dia + Math.random().toString(36).substr(2, 5);
+            let pasosHTML = "";
+            item.preparacion.forEach(paso => { pasosHTML += `<li>${paso}</li>`; });
+            return `
+            <div class="day-card" onclick="toggleReceta('${id}')">
+                <div class="card-header">
+                    <div class="dish-icon">${item.icono}</div>
+                    <div style="flex:1">
+                        <h4 style="margin:0; font-size:1rem;">${item.dia}: ${item.plato}</h4>
+                        <small style="color:#666;">Costo aprox: <strong>${item.precio}</strong></small>
+                    </div>
+                    <i class="fas fa-chevron-down" style="color:#ccc"></i>
+                </div>
+                <div id="${id}" class="recipe-content">
+                    <div class="section-title"><i class="fas fa-shopping-basket"></i> Ingredientes</div>
+                    <p style="font-size:0.9rem; margin-bottom:15px;">${item.ingredientes}</p>
+                    <div class="section-title"><i class="fas fa-fire"></i> Preparación</div>
+                    <ul class="step-list">${pasosHTML}</ul>
+                </div>
+            </div>`;
+        }
+
+        function toggleReceta(id) {
+            const el = document.getElementById(id);
+            const isVisible = el.style.display === "block";
+            document.querySelectorAll('.recipe-content').forEach(d => d.style.display = 'none');
+            if(!isVisible) el.style.display = "block";
+        }
+
+        // LÓGICA DE USUARIO
+        function guardarPerfil() {
+            const name = document.getElementById('reg-name').value;
+            const goal = document.getElementById('reg-goal').value;
+            const w = document.getElementById('reg-weight').value;
+            const h = document.getElementById('reg-height').value;
+            if(!name || !w || !h) { alert("Completa los datos"); return; }
+            const user = { name, goal, w, h };
+            localStorage.setItem('nb_user_v2', JSON.stringify(user));
+            mostrarApp(user);
+        }
+
+        function mostrarApp(user) {
+            document.getElementById('onboarding-screen').style.display = 'none';
+            document.getElementById('app-content').style.display = 'block';
+            
+            const goalNames = { 'criolla': '🇵🇪 Criolla', 'dieta': '🥗 Dieta', 'volumen': '💪 Volumen', 'vegano': '🌿 Vegano' };
+            document.getElementById('goal-display').innerText = goalNames[user.goal];
+
+            // IMC
+            const h_m = user.h / 100;
+            const imc = (user.w / (h_m * h_m)).toFixed(1);
+            document.getElementById('imc-value').innerText = imc;
+            
+            let advice = "", color = "";
+            if(imc < 18.5) { advice = "IMC Bajo."; color="#FF9800"; }
+            else if(imc < 25) { advice = "IMC Saludable."; color="#43A047"; }
+            else { advice = "IMC Elevado."; color="#FF5722"; }
+            
+            document.getElementById('imc-advice').innerText = advice;
+            document.getElementById('imc-text').innerText = "Tu IMC";
+            document.getElementById('imc-text').style.color = color;
+
+            cargarRecetas(user.goal);
+        }
+
+        function cargarRecetas(objetivo) {
+            const container = document.getElementById('recipes-container');
+            container.innerHTML = "";
+            const variaciones = menusDB[objetivo] || menusDB['criolla'];
+            const indexSeguro = currentVariationIndex % variaciones.length;
+            const menuSeleccionado = variaciones[indexSeguro];
+            document.getElementById('variant-label').innerText = `Opción ${indexSeguro + 1}`;
+            menuSeleccionado.forEach(item => { container.innerHTML += generarHTMLTarjeta(item); });
+        }
+
+        function cambiarVariacion() {
+            currentVariationIndex++;
+            const user = JSON.parse(localStorage.getItem('nb_user_v2'));
+            if(user) {
+                const container = document.getElementById('recipes-container');
+                container.style.opacity = '0';
+                setTimeout(() => { cargarRecetas(user.goal); container.style.opacity = '1'; }, 200);
+            }
+        }
+
+        // FUNCIONES EDICIÓN (CON CAMBIO DE OBJETIVO)
+        function abrirEditor() {
+            const user = JSON.parse(localStorage.getItem('nb_user_v2'));
+            if(user) {
+                document.getElementById('edit-weight').value = user.w;
+                document.getElementById('edit-height').value = user.h;
+                // Pre-seleccionar objetivo actual
+                document.getElementById('edit-goal').value = user.goal;
+                document.getElementById('edit-modal').style.display = 'flex';
+            }
+        }
+        function cerrarEditor() { document.getElementById('edit-modal').style.display = 'none'; }
+        
+        function guardarCambios() {
+            const newW = document.getElementById('edit-weight').value;
+            const newH = document.getElementById('edit-height').value;
+            const newGoal = document.getElementById('edit-goal').value; // Nuevo Objetivo
+
+            if(!newW || !newH) return;
+            let user = JSON.parse(localStorage.getItem('nb_user_v2'));
+            user.w = newW; user.h = newH;
+            
+            // Si el objetivo cambió, reseteamos a la opción 1 del menú
+            if(user.goal !== newGoal) {
+                currentVariationIndex = 0;
+            }
+            user.goal = newGoal;
+
+            localStorage.setItem('nb_user_v2', JSON.stringify(user));
+            mostrarApp(user);
+            cerrarEditor();
+            alert("¡Perfil y Menú actualizados!");
+        }
+
+        function reiniciarApp() {
+            if(confirm("¿Borrar todo?")) { localStorage.clear(); location.reload(); }
+        }
+
+        window.onload = function() {
+            const user = JSON.parse(localStorage.getItem('nb_user_v2'));
+            if(user) { mostrarApp(user); }
+        }
+    </script>
+</body>
+</html>
